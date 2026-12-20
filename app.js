@@ -230,9 +230,22 @@
     const idx = st.items.indexOf(item);
     const prev = st.items[idx - 1], nxt = st.items[idx + 1];
     const link = (it, label) => it ? `<a class="nav" href="#${new URLSearchParams({ k: st.token, s: it.session, b: it.board, t: it.table })}">${label}</a>` : `<span class="nav off">${label}</span>`;
+    // Drop-downs to jump to another board or another table of this board (with each one's status)
+    const mark = (it) => ({ sent: " ✓", ready: " (filled in)", partial: " (grades missing)", started: " (in progress)", todo: "" }[itemStatus(it)]);
+    const inSess = st.items.filter((i) => i.session === sid);
+    const boards = [...new Set(inSess.map((i) => i.board))];
+    const boardOpts = boards.map((bb) => {
+      const its = inSess.filter((i) => i.board === bb);
+      const done = its.filter((i) => itemStatus(i) === "sent").length;
+      return `<option value="${bb}"${bb === b ? " selected" : ""}>${bb} (${done}/${its.length} done)</option>`;
+    }).join("");
+    const tableOpts = inSess.filter((i) => i.board === b).map((i) => `<option value="${i.table}"${i.table === t ? " selected" : ""}>${i.table}${mark(i)}</option>`).join("");
     app.innerHTML = `
       ${flash()}<div class="crumbs"><a href="#${new URLSearchParams({ k: st.token })}">← All boards</a>
-        <span>${esc(st.sessions[sid].label)} · Board ${b} · Table ${t}</span><span id="tstat" class="badge"></span>
+        <span>${esc(st.sessions[sid].label)}</span>
+        <label class="jump">Board <select id="jb">${boardOpts}</select></label>
+        <label class="jump">Table <select id="jt">${tableOpts}</select></label>
+        <span id="tstat" class="badge"></span>
         <span class="spacer"></span>${link(prev, "‹ Previous")}${link(nxt, "Next ›")}</div>
       <div class="split">
         <section class="left"><div id="viewer"></div></section>
@@ -241,6 +254,13 @@
     drawViewer();
     drawForm();
     progress();
+    document.getElementById("jb").addEventListener("change", (e) => {
+      const nb = +e.target.value;
+      const first = inSess.filter((i) => i.board === nb);
+      const pick = first.find((i) => itemStatus(i) !== "sent") || first[0];
+      go({ s: sid, b: nb, t: pick.table });
+    });
+    document.getElementById("jt").addEventListener("change", (e) => go({ s: sid, b, t: +e.target.value }));
   }
 
   function lin(board, t) {

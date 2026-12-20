@@ -133,3 +133,5 @@ button.primary:hover { background: var(--accent); }
 .ccs { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin: 4px 0 2px; font-size: 15px; }
 .ccs a { font-weight: 700; }
 .ccs .na { color: #9a9cad; cursor: help; }
+.jump { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.jump select { font: 600 14px var(--font-body); padding: 3px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
