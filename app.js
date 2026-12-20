@@ -426,7 +426,7 @@
     const seats = seatsToGrade(item);
     const rub = CFG.rubrics[st.sessions[item.session].category];
     // Instructions sit above the hand diagram (left column) to balance the two sides
-    document.getElementById("howto").innerHTML = `<h2>Grades</h2><p class="howto">Pick one rating per row. Opening leads are not graded. PT is pre-filled out but should be changed to an error if applicable. Rubric for reference${rub ? ` <a href="${esc(rub)}" target="_blank" rel="noopener">here</a>` : " here"}.</p>`;
+    document.getElementById("howto").innerHTML = `<p class="howto">Pick one rating per row. Opening leads are not graded. PT is pre-filled out but should be changed to an error if applicable. Rubric for reference${rub ? ` <a href="${esc(rub)}" target="_blank" rel="noopener">here</a>` : " here"}.</p>`;
     let html = "";
     seats.forEach((seat) => {
       const g = st.grades[key(item.session, item.board, item.table, seat)] || {};
