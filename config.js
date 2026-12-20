@@ -1,0 +1,31 @@
+// Settings for the SAJUSBC grading site.
+window.GRADING_CONFIG = {
+  // Web app address of the Apps Script attached to the private grading Gsheet
+  // (Extensions > Apps Script > Deploy > Web app). Leave empty for test mode:
+  // grades are then kept only in this browser.
+  scriptUrl: "",
+
+  // Sessions the site can show. Each file comes from tools/lin2json.py and
+  // uses code names only.
+  sessions: {
+    "u26w-2024-f4": { file: "data/u26w-2024-f4.json", category: "U26W" },
+  },
+
+  // Rubric for each category (opens in a new tab).
+  rubrics: {
+    U16: "https://docs.google.com/document/d/1kpPK6qJPXo4yilFBhfe0Yg1UA4zLDMrVCnHvshC6iL4/edit",
+    U26W: "https://docs.google.com/document/d/16-VerWOkb46-zpfWvl9g9s-GigRK0XX26HkJ3v5oTuo/edit",
+  },
+
+  // Show a link that opens the same table in BBO's hand viewer.
+  showBboLink: true,
+
+  // Test mode only: a grader link that works without the Gsheet. It grades
+  // every seat at every table of the test session.
+  demo: {
+    token: "demo-7fq2x9mw",
+    grader: { code: "TEST", name: "Test grader" },
+    items: "all",
+    session: "u26w-2024-f4",
+  },
+};
