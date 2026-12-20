@@ -60,7 +60,6 @@ h2 { font-family: var(--font-display); font-weight: 800; font-size: 18px; margin
 .split { display: grid; grid-template-columns: minmax(460px, 1fr) minmax(500px, 1.05fr); gap: 14px; align-items: start; }
 @media (max-width: 1000px) { .split { grid-template-columns: 1fr; } }
 .left, .right { background: var(--surface); border: 1px solid var(--line); padding: 10px; }
-.right { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
 
 /* table: BBO hand viewer layout */
 .table { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #0b6b1f; padding: 6px; }
