@@ -8,19 +8,20 @@
   const SUITS = ["S", "H", "D", "C"];
   const SYM = { S: "♠", H: "♥", D: "♦", C: "♣", N: "NT" };
   const RANKS = "23456789TJQKA";
-  // [value, label, color]. "|" in a label is a line break.
+  // [value, label, color]; null = empty slot. Six columns: column 1 is PT / NTD,
+  // columns 2-6 run best to worst so the rows line up. "|" in a label is a line break.
   const BID_GRADES = [
     ["PT", "Pass|throughout", "gray"], ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"],
-    ["N", "Normal", "gray"], ["SE", "Small|error", "yellow"], ["LE", "Large|error", "red"],
+    ["N", "Normal", "gray"], ["SE", "Small|error(s)", "yellow"], ["LE", "Large|error", "red"],
   ];
   const DEF_GRADES = [
-    ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"], ["N", "Normal /|unclear", "gray"],
-    ["SE", "Small|error", "yellow"], ["LE", "Large|error", "red"], ["NTD", "Nothing|to do", "gray"],
+    ["NTD", "Nothing|to do", "gray"], ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"],
+    ["N", "Normal /|unclear", "gray"], ["SE", "Small|error(s)", "yellow"], ["LE", "Large|error", "red"],
   ];
   // Declarer play, 1-5 per the rubric (5 best)
   const DECL_GRADES = [
-    ["1", "Large|error", "red"], ["2", "Small|errors", "yellow"], ["3", "Solid", "gray"],
-    ["4", "Advanced", "lgreen"], ["5", "Very|strong", "green"],
+    null, ["5", "Very|strong", "green"], ["4", "Advanced", "lgreen"], ["3", "Solid", "gray"],
+    ["2", "Small|error(s)", "yellow"], ["1", "Large|error", "red"],
   ];
 
   const app = document.getElementById("app");
@@ -106,7 +107,7 @@
     } catch (e) {
       return fail(`Couldn't load your boards: ${esc(e.message)}`);
     }
-    document.getElementById("who").innerHTML = `${esc(st.grader.name || st.grader.code)}${live() ? "" : ' <span class="tag">practice link: grades stay in this browser</span>'}`;
+    document.getElementById("who").innerHTML = `<div>${esc(st.grader.name || st.grader.code)}${live() ? "" : ' <span class="tag">practice link: grades stay in this browser</span>'}</div><div class="prog" id="prog"></div>`;
     window.addEventListener("hashchange", route);
     document.addEventListener("keydown", onKey);
     route();
@@ -156,19 +157,31 @@
     const started = gs.some((g) => g && (g.bidding?.length || g.declarer || g.defense?.length || g.notes));
     if (done && sent) return "sent";
     if (done) return "ready";
+    if (sent && started) return "partial";
     return started ? "started" : "todo";
   }
-  const STATUS_TEXT = { sent: "Submitted", ready: "Done, not submitted", started: "In progress", todo: "To do" };
+  const STATUS_TEXT = { sent: "✓ Complete", ready: "Filled in, not submitted", partial: "Submitted, grades missing", started: "In progress", todo: "To do" };
+  function flash() {
+    const f = st.flash; st.flash = null;
+    return f ? `<div class="flash ${f.ok ? "ok" : "warn"}" role="status">${esc(f.text)}</div>` : "";
+  }
+  // Progress shown at the top of every page
+  function progress() {
+    const n = st.items.length, done = st.items.filter((i) => itemStatus(i) === "sent").length;
+    const el = document.getElementById("prog");
+    if (el) el.innerHTML = `<span class="pbar"><span style="width:${n ? (100 * done) / n : 0}%"></span></span><span><b>${done}</b> of ${n} complete</span>`;
+    return { n, done };
+  }
 
   // ---------- list view ----------
   function showList() {
     st.view = null;
-    const counts = { sent: 0, ready: 0, started: 0, todo: 0 };
+    const counts = { sent: 0, ready: 0, partial: 0, started: 0, todo: 0 };
     const bySession = {};
     st.items.forEach((it) => { (bySession[it.session] = bySession[it.session] || []).push(it); counts[itemStatus(it)]++; });
-    let html = `<section class="intro"><h1>Your boards</h1>
-      <p>${st.items.length} tables to grade · <b>${counts.sent}</b> submitted${counts.ready ? ` · ${counts.ready} done but not submitted` : ""}.
-      Click a table to see the board and grade it. Opening leads are not graded.</p></section>`;
+    let html = `${flash()}<section class="intro"><h1>Your boards</h1>
+      <p><b>${counts.sent}</b> of ${st.items.length} tables complete${counts.ready ? ` · ${counts.ready} filled in but not submitted` : ""}${counts.partial ? ` · ${counts.partial} submitted with grades missing` : ""}.
+      A table is complete once every grade is filled in and submitted. Click a table to see the board and grade it.</p></section>`;
     for (const [sid, items] of Object.entries(bySession)) {
       const sess = st.sessions[sid];
       const rub = CFG.rubrics[sess.category];
@@ -178,22 +191,16 @@
       for (const [b, its] of Object.entries(boards)) {
         html += `<div class="bcard"><div class="bnum">Board ${b}</div>`;
         its.sort((a, c) => a.table - c.table).forEach((it) => {
-          const { table } = tableOf(it);
           const s = itemStatus(it);
           html += `<a class="trow st-${s}" href="#${new URLSearchParams({ k: st.token, s: sid, b: it.board, t: it.table })}">
-            <span>Table ${it.table}</span><span class="pairs">${esc(pairName(table, "NS"))} v ${esc(pairName(table, "EW"))}</span>
-            <span class="badge">${STATUS_TEXT[s]}</span></a>`;
+            <span>Table ${it.table}</span><span class="badge">${STATUS_TEXT[s]}</span></a>`;
         });
         html += "</div>";
       }
       html += "</div></section>";
     }
     app.innerHTML = html;
-  }
-  function pairName(t, sd) {
-    const a = sd === "NS" ? [t.players.N, t.players.S] : [t.players.E, t.players.W];
-    const p = a.map((x) => x.replace(/\d+$/, ""));
-    return p[0] === p[1] ? p[0] : a.join("/");
+    progress();
   }
 
   // ---------- board view ----------
@@ -207,8 +214,8 @@
     const link = (it, label) => it ? `<a class="nav" href="#${new URLSearchParams({ k: st.token, s: it.session, b: it.board, t: it.table })}">${label}</a>` : `<span class="nav off">${label}</span>`;
     const rub = CFG.rubrics[st.sessions[sid].category];
     app.innerHTML = `
-      <div class="crumbs"><a href="#${new URLSearchParams({ k: st.token })}">← All boards</a>
-        <span>${esc(st.sessions[sid].label)} · Board ${b} · Table ${t}</span>
+      ${flash()}<div class="crumbs"><a href="#${new URLSearchParams({ k: st.token })}">← All boards</a>
+        <span>${esc(st.sessions[sid].label)} · Board ${b} · Table ${t}</span><span id="tstat" class="badge"></span>
         <span class="spacer"></span>${link(prev, "‹ Previous")}${link(nxt, "Next ›")}</div>
       <div class="split">
         <section class="left"><div id="viewer"></div></section>
@@ -217,6 +224,7 @@
       </div>`;
     drawViewer();
     drawForm();
+    progress();
   }
 
   function lin(board, t) {
@@ -277,7 +285,7 @@
       const vulSide = board.vul === "Both" || board.vul === side(seat);
       const tag = [seat === table.declarer ? "Declarer" : "", table.declarer && seat === next(table.declarer, 2) ? "Dummy" : "", graded.includes(seat) ? "Grading" : ""].filter(Boolean);
       return `<div class="hand h-${seat}${ps.toPlay === seat ? " turn" : ""}">
-        <div class="hname"><span class="seat${vulSide ? " vul" : ""}">${seat}</span><span class="pname">${esc(table.players[seat])}</span>${tag.map((x) => `<span class="htag">${x}</span>`).join("")}</div>
+        <div class="hname"><span class="seat${vulSide ? " vul" : ""}">${seat}</span><span class="pname">${SEAT_NAME[seat]}</span>${tag.map((x) => `<span class="htag">${x}</span>`).join("")}</div>
         <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span class="rk">${ps.left[seat][s] || ""}</span></div>`).join("")}</div>
       </div>`;
     };
@@ -341,17 +349,19 @@
     const { item, table } = st.view;
     const form = document.getElementById("gform");
     const seats = seatsToGrade(item);
-    let html = `<h2>Grades <span class="small">Pick every rating that applies. Opening leads are not graded.</span></h2>`;
+    let html = `<h2>Grades <span class="small">Pick one rating per row. Opening leads are not graded.</span></h2>`;
     seats.forEach((seat) => {
       const g = st.grades[key(item.session, item.board, item.table, seat)] || {};
       const isDecl = table.declarer === seat;
       const isDummy = table.declarer && seat === next(table.declarer, 2);
       const isDef = table.declarer && side(seat) !== side(table.declarer);
-      const chips = (field, opts, multi) => `<div class="chips" data-field="${field}" data-seat="${seat}" data-multi="${multi ? 1 : 0}">${opts.map(([v, label, color]) => {
+      const chips = (field, opts, multi) => `<div class="chips" data-field="${field}" data-seat="${seat}" data-multi="${multi ? 1 : 0}">${opts.map((o) => {
+        if (!o) return '<span class="chip-gap"></span>';
+        const [v, label, color] = o;
         const on = multi ? (g[field] || []).includes(v) : g[field] === v;
-        return `<button type="button" class="chip c-${color}${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${esc(label.replace("|", " "))}">${v}<small>${label.split("|").map(esc).join("<br>")}</small></button>`;
+        return `<button type="button" class="chip c-${color}${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${esc(label.replace("|", " "))}"><b>${v}</b><small>${label.split("|").map(esc).join("<br>")}</small></button>`;
       }).join("")}</div>`;
-      html += `<fieldset class="seat"><legend>${SEAT_NAME[seat]} · ${esc(table.players[seat])}${isDecl ? " · declarer" : isDummy ? " · dummy" : isDef ? " · defender" : ""}</legend>
+      html += `<fieldset class="seat"><legend>${SEAT_NAME[seat]}${isDecl ? " · declarer" : isDummy ? " · dummy" : isDef ? " · defender" : ""}</legend>
         <div class="row"><label>Bidding</label>${chips("bidding", BID_GRADES, true)}</div>
         ${isDecl ? `<div class="row"><label>Declarer play</label>${chips("declarer", DECL_GRADES, false)}</div>` : ""}
         ${isDef ? `<div class="row"><label>Defense</label>${chips("defense", DEF_GRADES, true)}</div>` : ""}
@@ -365,16 +375,15 @@
       const k = key(item.session, item.board, item.table, seat);
       const g = (st.grades[k] = st.grades[k] || { bidding: [], declarer: "", defense: [], notes: "" });
       if (box.dataset.multi === "1") {
-        const arr = g[field] || (g[field] = []);
-        const i = arr.indexOf(c.dataset.v);
-        i >= 0 ? arr.splice(i, 1) : arr.push(c.dataset.v);
-        c.classList.toggle("on", i < 0);
-        c.setAttribute("aria-pressed", String(i < 0));
+        // one rating per row; tap the chosen one again to clear it
+        const was = (g[field] || [])[0];
+        g[field] = was === c.dataset.v ? [] : [c.dataset.v];
+        box.querySelectorAll(".chip").forEach((x) => { const on = g[field][0] === x.dataset.v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
       } else {
         g[field] = g[field] === c.dataset.v ? "" : c.dataset.v;
         box.querySelectorAll(".chip").forEach((x) => { x.classList.toggle("on", x.dataset.v === g[field]); x.setAttribute("aria-pressed", String(x.dataset.v === g[field])); });
       }
-      g.dirty = true; g.sent = false; saveLocal(); status();
+      g.dirty = true; g.sent = false; saveLocal(); status(); progress();
     }));
     const fit = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
     form.querySelectorAll("textarea").forEach((ta) => { if (ta.value) fit(ta); });
@@ -393,7 +402,9 @@
     if (!el) return;
     if (msg) { el.textContent = msg; return; }
     const s = itemStatus(st.view.item);
-    el.textContent = { sent: live() ? "Submitted." : "Saved in this browser.", ready: "All grades filled in, not submitted yet.", started: "Saved in this browser as you go.", todo: "" }[s];
+    const tb = document.getElementById("tstat");
+    if (tb) { tb.textContent = STATUS_TEXT[s]; tb.className = `badge b-${s}`; }
+    el.textContent = { sent: "✓ Complete.", ready: "All grades filled in, not submitted yet.", partial: "Submitted, but some grades are blank.", started: "Saved in this browser as you go.", todo: "" }[s];
   }
 
   async function submit(e) {
@@ -417,6 +428,10 @@
         st.grades[k] = Object.assign(st.grades[k] || {}, grades[s], { sent: true, dirty: false });
       });
       saveLocal();
+      const st8 = itemStatus(item);
+      st.flash = st8 === "sent"
+        ? { ok: true, text: `✓ Board ${item.board}, table ${item.table} is complete.` }
+        : { ok: false, text: `Board ${item.board}, table ${item.table} was submitted, but some grades are blank. You can go back to it from All boards.` };
       const idx = st.items.indexOf(item);
       const nextItem = st.items.slice(idx + 1).find((i) => itemStatus(i) !== "sent");
       if (nextItem) go({ s: nextItem.session, b: nextItem.board, t: nextItem.table });
