@@ -12,7 +12,7 @@
   // columns 2-6 run best to worst so the rows line up. "|" in a label is a line break.
   const BID_GRADES = [
     ["PT", "Pass|throughout", "gray"], ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"],
-    ["N", "Normal", "gray"], ["SE", "Small|error(s)", "yellow"], ["LE", "Large|error", "red"],
+    ["N", "Normal /|unclear", "gray"], ["SE", "Small|error(s)", "yellow"], ["LE", "Large|error", "red"],
   ];
   const DEF_GRADES = [
     ["NTD", "Nothing|to do", "gray"], ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"],
