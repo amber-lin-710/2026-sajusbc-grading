@@ -46,7 +46,7 @@
   const contractHtml = (t) => {
     if (!t.declarer) return "Passed out";
     const m = /^(\d)([CDHSN])(X{0,2})$/.exec(t.contract);
-    return `${m[1]}${suitHtml(m[2])}${m[3]} by ${SEAT_NAME[t.declarer]}, ${t.result === "=" ? "made" : t.result}`;
+    return `${m[1]}${suitHtml(m[2])}${m[3]} by ${SEAT_NAME[t.declarer]}, ${t.result}`;
   };
 
   function params() {
@@ -248,7 +248,7 @@
         <span id="tstat" class="badge"></span>
         <span class="spacer"></span>${link(prev, "‹ Previous")}${link(nxt, "Next ›")}</div>
       <div class="split">
-        <section class="left"><div id="viewer"></div></section>
+        <section class="left"><div id="howto"></div><div id="viewer"></div></section>
         <section class="right"><form id="gform" autocomplete="off"></form></section>
       </div>`;
     drawViewer();
@@ -367,10 +367,10 @@
   function ccLinks(table, sid) {
     const pf = st.pairs[sid] || {};
     const code = (seat) => String(table.players[seat] || "").replace(/\d+$/, "").toUpperCase();
-    const a = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : `<span class="na" title="Not uploaded yet">${label}</span>`;
-    const line = (label, seat) => { const f = pf[code(seat)] || {}; return `<div><b>${label}</b> ${a(f.cc, "CC")} / ${a(f.ssf, "SSF")}</div>`; };
+    const a = (u, label) => u ? `<a class="ccbtn" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : `<span class="ccbtn na" title="Not uploaded yet">${label}</span>`;
+    const line = (label, seat) => { const f = pf[code(seat)] || {}; return `<div class="ccbox"><b>${label}:</b> ${a(f.cc, "CC")} ${a(f.ssf, "SSF")}</div>`; };
     if (st.demo) return `<div class="ccs"><span class="small">CC and SSF links show on graders' own links.</span></div>`;
-    return `<div class="ccs">${line("North / South", "N")}${line("East / West", "E")}</div>`;
+    return `<div class="ccs">${line("NS", "N")}${line("EW", "E")}</div>`;
   }
 
   function move(how) {
@@ -397,7 +397,9 @@
     const form = document.getElementById("gform");
     const seats = seatsToGrade(item);
     const rub = CFG.rubrics[st.sessions[item.session].category];
-    let html = `<h2>Grades</h2><p class="howto">Pick one rating per row. Opening leads are not graded. PT is pre-filled out but should be changed to an error if applicable. Rubric for reference${rub ? ` <a href="${esc(rub)}" target="_blank" rel="noopener">here</a>` : " here"}.</p>`;
+    // Instructions sit above the hand diagram (left column) to balance the two sides
+    document.getElementById("howto").innerHTML = `<h2>Grades</h2><p class="howto">Pick one rating per row. Opening leads are not graded. PT is pre-filled out but should be changed to an error if applicable. Rubric for reference${rub ? ` <a href="${esc(rub)}" target="_blank" rel="noopener">here</a>` : " here"}.</p>`;
+    let html = "";
     seats.forEach((seat) => {
       const g = st.grades[key(item.session, item.board, item.table, seat)] || {};
       const isDecl = table.declarer === seat;

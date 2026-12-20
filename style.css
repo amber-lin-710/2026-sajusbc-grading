@@ -130,8 +130,11 @@ button.primary:hover { background: var(--accent); }
 .right > .small { margin: 6px 0 0; }
 
 .howto { margin: 0 0 8px; font-size: 13.5px; color: var(--ink); }
-.ccs { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin: 4px 0 2px; font-size: 15px; }
-.ccs a { font-weight: 700; }
-.ccs .na { color: #9a9cad; cursor: help; }
+.ccs { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 2px; }
+.ccbox { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--head); border: 1px solid var(--line); border-left: 4px solid var(--navy); font-size: 15px; }
+.ccbtn { display: inline-block; padding: 4px 14px; background: var(--navy); color: #fff; font-weight: 700; text-decoration: none; }
+.ccbtn:hover { background: var(--accent); color: #fff; }
+.ccbtn.na { background: #c9cad6; color: #fff; cursor: help; }
+.left #howto h2 { margin: 0 0 4px; }
 .jump { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
 .jump select { font: 600 14px var(--font-body); padding: 3px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
