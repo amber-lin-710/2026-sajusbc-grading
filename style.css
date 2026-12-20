@@ -128,3 +128,8 @@ textarea { width: 100%; font: 14px/1.35 var(--font-body); border: 1px solid var(
 button.primary { background: var(--navy); color: #fff; border: 0; padding: 8px 18px; font: 700 15px var(--font-body); cursor: pointer; }
 button.primary:hover { background: var(--accent); }
 .right > .small { margin: 6px 0 0; }
+
+.howto { margin: 0 0 8px; font-size: 13.5px; color: var(--ink); }
+.ccs { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin: 4px 0 2px; font-size: 15px; }
+.ccs a { font-weight: 700; }
+.ccs .na { color: #9a9cad; cursor: help; }

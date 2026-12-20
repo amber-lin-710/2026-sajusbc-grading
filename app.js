@@ -25,7 +25,7 @@
   ];
 
   const app = document.getElementById("app");
-  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, view: null, demo: false };
+  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, pairs: {}, view: null, demo: false };
   const live = () => !!CFG.scriptUrl && !st.demo;
 
   // ---------- helpers ----------
@@ -88,6 +88,7 @@
         const d = await api("GET", null, { action: "load", k: st.token });
         st.grader = d.grader;
         st.items = d.items;
+        st.pairs = d.pairs || {};
         st.grades = loadLocal();
         (d.grades || []).forEach((g) => {
           const k = key(g.session, g.board, g.table, g.seat);
@@ -104,6 +105,7 @@
         return fail("This grading link isn't recognized. Please check you used the whole link.");
       }
       await Promise.all([...new Set(st.items.map((i) => i.session))].map(session));
+      prefill();
     } catch (e) {
       return fail(`Couldn't load your boards: ${esc(e.message)}`);
     }
@@ -111,6 +113,19 @@
     window.addEventListener("hashchange", route);
     document.addEventListener("keydown", onKey);
     route();
+  }
+
+  // Pre-fill PT for a seat that only passed, unless that seat already has grades
+  function prefill() {
+    st.items.forEach((item) => {
+      const { board, table } = tableOf(item);
+      seatsToGrade(item).forEach((seat) => {
+        const k = key(item.session, item.board, item.table, seat);
+        if (st.grades[k]) return;
+        const calls = table.auction.filter((c, i) => next(board.dealer, i) === seat);
+        if (calls.length && calls.every((c) => c.call === "P")) st.grades[k] = { bidding: ["PT"], declarer: "", defense: [], notes: "", auto: true };
+      });
+    });
   }
 
   async function session(id) {
@@ -154,7 +169,7 @@
     const gs = seats.map((s) => st.grades[key(item.session, item.board, item.table, s)]);
     const done = seats.every((s) => seatDone(item, s, table));
     const sent = gs.every((g) => g && g.sent && !g.dirty);
-    const started = gs.some((g) => g && (g.bidding?.length || g.declarer || g.defense?.length || g.notes));
+    const started = gs.some((g) => g && !g.auto && (g.bidding?.length || g.declarer || g.defense?.length || g.notes));
     if (done && sent) return "sent";
     if (done) return "ready";
     if (sent && started) return "partial";
@@ -212,15 +227,13 @@
     const idx = st.items.indexOf(item);
     const prev = st.items[idx - 1], nxt = st.items[idx + 1];
     const link = (it, label) => it ? `<a class="nav" href="#${new URLSearchParams({ k: st.token, s: it.session, b: it.board, t: it.table })}">${label}</a>` : `<span class="nav off">${label}</span>`;
-    const rub = CFG.rubrics[st.sessions[sid].category];
     app.innerHTML = `
       ${flash()}<div class="crumbs"><a href="#${new URLSearchParams({ k: st.token })}">← All boards</a>
         <span>${esc(st.sessions[sid].label)} · Board ${b} · Table ${t}</span><span id="tstat" class="badge"></span>
         <span class="spacer"></span>${link(prev, "‹ Previous")}${link(nxt, "Next ›")}</div>
       <div class="split">
         <section class="left"><div id="viewer"></div></section>
-        <section class="right"><form id="gform" autocomplete="off"></form>
-          ${rub ? `<p class="small"><a href="${esc(rub)}" target="_blank" rel="noopener">Open the rubric</a></p>` : ""}</section>
+        <section class="right"><form id="gform" autocomplete="off"></form></section>
       </div>`;
     drawViewer();
     drawForm();
@@ -320,10 +333,21 @@
         <button type="button" data-go="nexttrick" title="Next trick">»</button>
         <button type="button" data-go="end" title="End of play">⏭</button>
       </div>
+      ${ccLinks(table, item.session)}
       ${alerts.length ? `<div class="alerts"><b>Alerts</b>${alerts.map((c) => `<div>${callHtml(c.call)}: ${esc(c.alert)}</div>`).join("")}</div>` : ""}
       ${table.claim != null && step === max ? `<p class="small center-text">Ended by claim: declarer took ${table.claim} tricks.</p>` : ""}
       ${CFG.showBboLink ? `<p class="small"><a href="https://www.bridgebase.com/tools/handviewer.html?lin=${encodeURIComponent(lin(board, table))}" target="_blank" rel="noopener">Open this table in BBO's hand viewer</a></p>` : ""}`;
     document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => move(b.dataset.go)));
+  }
+
+  // Convention card / SSF links for each pair, from the private sheet
+  function ccLinks(table, sid) {
+    const pf = st.pairs[sid] || {};
+    const code = (seat) => String(table.players[seat] || "").replace(/\d+$/, "").toUpperCase();
+    const a = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : `<span class="na" title="Not uploaded yet">${label}</span>`;
+    const line = (label, seat) => { const f = pf[code(seat)] || {}; return `<div><b>${label}</b> ${a(f.cc, "CC")} / ${a(f.ssf, "SSF")}</div>`; };
+    if (st.demo) return `<div class="ccs"><span class="small">CC and SSF links show on graders' own links.</span></div>`;
+    return `<div class="ccs">${line("North / South", "N")}${line("East / West", "E")}</div>`;
   }
 
   function move(how) {
@@ -349,7 +373,8 @@
     const { item, table } = st.view;
     const form = document.getElementById("gform");
     const seats = seatsToGrade(item);
-    let html = `<h2>Grades <span class="small">Pick one rating per row. Opening leads are not graded.</span></h2>`;
+    const rub = CFG.rubrics[st.sessions[item.session].category];
+    let html = `<h2>Grades</h2><p class="howto">Pick one rating per row. Opening leads are not graded. PT is pre-filled out but should be changed to an error if applicable. Rubric for reference${rub ? ` <a href="${esc(rub)}" target="_blank" rel="noopener">here</a>` : " here"}.</p>`;
     seats.forEach((seat) => {
       const g = st.grades[key(item.session, item.board, item.table, seat)] || {};
       const isDecl = table.declarer === seat;
@@ -383,7 +408,7 @@
         g[field] = g[field] === c.dataset.v ? "" : c.dataset.v;
         box.querySelectorAll(".chip").forEach((x) => { x.classList.toggle("on", x.dataset.v === g[field]); x.setAttribute("aria-pressed", String(x.dataset.v === g[field])); });
       }
-      g.dirty = true; g.sent = false; saveLocal(); status(); progress();
+      g.dirty = true; g.sent = false; g.auto = false; saveLocal(); status(); progress();
     }));
     const fit = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
     form.querySelectorAll("textarea").forEach((ta) => { if (ta.value) fit(ta); });
@@ -391,7 +416,7 @@
       fit(ta);
       const k = key(item.session, item.board, item.table, ta.dataset.seat);
       const g = (st.grades[k] = st.grades[k] || { bidding: [], declarer: "", defense: [], notes: "" });
-      g.notes = ta.value; g.dirty = true; g.sent = false; saveLocal(); status();
+      g.notes = ta.value; g.dirty = true; g.sent = false; g.auto = false; saveLocal(); status();
     }));
     form.addEventListener("submit", submit);
     status();

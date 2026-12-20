@@ -14,6 +14,8 @@
  *  Graders:     Token | Code | Name | Active (TRUE/FALSE)
  *  Assignments: Token | Session | Board | Table | Seats (e.g. NS, E, NSEW)
  *  Grades:      one row per grader + table + seat; resubmitting updates the row.
+ *  Pair files:  Session | Pair | CC link | SSF link   (Pair = the pair's code letter, e.g. R)
+ *               Links are only sent to graders who have that session, never put in the public code.
  *
  * Grader link: https://<site>/#k=<Token>
  * Use `newToken` (Run) to make a random token, shown in the log.
@@ -23,6 +25,7 @@ const TABS = {
   Graders: ["Token", "Code", "Name", "Active"],
   Assignments: ["Token", "Session", "Board", "Table", "Seats"],
   Grades: ["Updated", "Token", "Grader", "Session", "Board", "Table", "Seat", "Bidding", "Declarer", "Defense", "Notes"],
+  "Pair files": ["Session", "Pair", "CC link", "SSF link"],
 };
 
 function setup() {
@@ -50,7 +53,8 @@ function doGet(e) {
     const p = e.parameter || {};
     if (p.action !== "load") return out({ ok: false, error: "Unknown request." });
     const g = grader(p.k);
-    return out({ ok: true, grader: { code: g.code, name: g.name }, items: items(g.token), grades: grades(g.token) });
+    const its = items(g.token);
+    return out({ ok: true, grader: { code: g.code, name: g.name }, items: its, grades: grades(g.token), pairs: pairFiles(its) });
   } catch (err) {
     return out({ ok: false, error: String(err.message || err) });
   }
@@ -112,6 +116,22 @@ function grades(token) {
     session: x[3], board: Number(x[4]), table: Number(x[5]), seat: x[6],
     bidding: split(x[7]), declarer: String(x[8] || ""), defense: split(x[9]), notes: String(x[10] || ""),
   }));
+}
+
+// CC / SSF links for the sessions on this grader's list: { session: { R: { cc, ssf } } }
+function pairFiles(its) {
+  const sh = SpreadsheetApp.getActive().getSheetByName("Pair files");
+  if (!sh) return {};
+  const want = {};
+  its.forEach((i) => (want[i.session] = true));
+  const res = {};
+  sh.getDataRange().getValues().slice(1).forEach((x) => {
+    const sess = String(x[0]).trim(), pair = String(x[1]).trim().toUpperCase();
+    if (!want[sess] || !pair) return;
+    const ok = (u) => (/^https:\/\/(drive|docs)\.google\.com\//.test(String(u).trim()) ? String(u).trim() : "");
+    (res[sess] = res[sess] || {})[pair] = { cc: ok(x[2]), ssf: ok(x[3]) };
+  });
+  return res;
 }
 
 function out(obj) {
