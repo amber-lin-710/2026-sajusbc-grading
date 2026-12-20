@@ -338,7 +338,7 @@
     const cols = ["W", "N", "E", "S"];
     const calls = table.auction;
     const pad = cols.indexOf(board.dealer);
-    const cells = Array(pad).fill('<td></td>').concat(calls.map((c) => `<td${c.alert ? ` class="alerted" title="${esc(c.alert)}"` : ""}>${callHtml(c.call)}${c.alert ? "*" : ""}</td>`));
+    const cells = Array(pad).fill('<td></td>').concat(calls.map((c) => `<td${c.alert ? ` class="alerted" data-tip="${esc(c.alert)}"` : ""}>${callHtml(c.call)}${c.alert ? "*" : ""}</td>`));
     let rows = "";
     for (let i = 0; i < cells.length; i += 4) rows += `<tr>${cells.slice(i, i + 4).join("")}</tr>`;
     const alerts = calls.filter((c) => c.alert);
@@ -356,14 +356,14 @@
         <div class="score"><b>${contractHtml(table)}</b><div>NS ${ps.ns} · EW ${ps.ew}</div></div>
       </div>
       <div class="controls">
-        <button type="button" data-go="start" title="Before the opening lead">⏮</button>
-        <button type="button" data-go="prevtrick" title="Previous trick">«</button>
-        <button type="button" data-go="prev" title="Back one (←)">‹</button>
+        <button type="button" data-go="start" data-tip="Before the opening lead" aria-label="Before the opening lead">⏮</button>
+        <button type="button" data-go="prevtrick" data-tip="Previous trick" aria-label="Previous trick">«</button>
+        <button type="button" data-go="prev" data-tip="Back one (←)" aria-label="Back one (←)">‹</button>
         <span class="where">${where}</span>
-        <button type="button" data-go="next" title="Forward one (→)">›</button>
-        <button type="button" data-go="nexttrick" title="Next trick">»</button>
-        <button type="button" data-go="end" title="End of play">⏭</button>
-        <button type="button" class="tgl${st.showPlayed ? " on" : ""}" id="showpl" aria-pressed="${st.showPlayed}" title="Keep played cards in the hands, greyed">Show played cards</button>
+        <button type="button" data-go="next" data-tip="Forward one (→)" aria-label="Forward one (→)">›</button>
+        <button type="button" data-go="nexttrick" data-tip="Next trick" aria-label="Next trick">»</button>
+        <button type="button" data-go="end" data-tip="End of play" aria-label="End of play">⏭</button>
+        <button type="button" class="tgl${st.showPlayed ? " on" : ""}" id="showpl" aria-pressed="${st.showPlayed}" data-tip="Keep played cards in the hands, greyed">Show played cards</button>
       </div>
       ${ccLinks(table, item.session)}
       ${defenseNotes(table, item.session)}
@@ -382,7 +382,7 @@
   function ccLinks(table, sid) {
     const pf = st.pairs[sid] || {};
     const code = (seat) => String(table.players[seat] || "").replace(/\d+$/, "").toUpperCase();
-    const a = (u, label) => u ? `<a class="ccbtn" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : `<span class="ccbtn na" title="Not uploaded yet">${label}</span>`;
+    const a = (u, label) => u ? `<a class="ccbtn" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : `<span class="ccbtn na" data-tip="Not uploaded yet">${label}</span>`;
     const line = (label, seat) => { const f = pf[code(seat)] || {}; return `<div class="ccbox"><b>${label}:</b> ${a(f.cc, "CC")} ${a(f.ssf, "SSF")}</div>`; };
     if (st.demo) return `<div class="ccs"><span class="small">CC and SSF links show on graders' own links.</span></div>`;
     return `<div class="ccs">${line("NS", "N")}${line("EW", "E")}</div>`;
@@ -437,7 +437,7 @@
         if (!o) return '<span class="chip-gap"></span>';
         const [v, label, color] = o;
         const on = multi ? (g[field] || []).includes(v) : g[field] === v;
-        return `<button type="button" class="chip c-${color}${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${esc(label.replace("|", " "))}"><b>${v}</b><small>${label.split("|").map(esc).join("<br>")}</small></button>`;
+        return `<button type="button" class="chip c-${color}${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" data-tip="${esc(label.replace("|", " "))}"><b>${v}</b><small>${label.split("|").map(esc).join("<br>")}</small></button>`;
       }).join("")}</div>`;
       html += `<fieldset class="seat"><legend>${SEAT_NAME[seat]}${isDecl ? " · declarer" : isDummy ? " · dummy" : isDef ? " · defender" : ""}</legend>
         <div class="row"><label>Bidding</label>${chips("bidding", BID_GRADES, true)}</div>

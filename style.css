@@ -143,3 +143,12 @@ button.primary:hover { background: var(--accent); }
 .jump select { font: 600 14px var(--font-body); padding: 3px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 
 .defn { margin: 8px auto 2px; max-width: 560px; font-size: 14px; line-height: 1.45; background: var(--surface, #fff); border: 1px solid var(--line, #c9c9d6); border-left: 5px solid var(--navy); padding: 6px 10px; }
+
+/* instant tooltips (replace the browser's slow title hover) */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  width: max-content; max-width: 260px; white-space: normal; text-align: center;
+  background: #1f2330; color: #fff; font: 400 12px/1.35 var(--font-body); letter-spacing: 0;
+  padding: 4px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.25); z-index: 50; pointer-events: none;
+}
