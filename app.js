@@ -366,6 +366,7 @@
         <button type="button" class="tgl${st.showPlayed ? " on" : ""}" id="showpl" aria-pressed="${st.showPlayed}" title="Keep played cards in the hands, greyed">Show played cards</button>
       </div>
       ${ccLinks(table, item.session)}
+      ${defenseNotes(table, item.session)}
       ${alerts.length ? `<div class="alerts"><b>Alerts</b>${alerts.map((c) => `<div>${callHtml(c.call)}: ${esc(c.alert)}</div>`).join("")}</div>` : ""}
       ${table.claim != null && step === max ? `<p class="small center-text">Ended by claim: declarer took ${table.claim} tricks.</p>` : ""}
       ${CFG.showBboLink ? `<p class="small"><a href="https://www.bridgebase.com/tools/handviewer.html?lin=${encodeURIComponent(lin(board, table))}" target="_blank" rel="noopener">Open this table in BBO's hand viewer</a></p>` : ""}`;
@@ -385,6 +386,19 @@
     const line = (label, seat) => { const f = pf[code(seat)] || {}; return `<div class="ccbox"><b>${label}:</b> ${a(f.cc, "CC")} ${a(f.ssf, "SSF")}</div>`; };
     if (st.demo) return `<div class="ccs"><span class="small">CC and SSF links show on graders' own links.</span></div>`;
     return `<div class="ccs">${line("NS", "N")}${line("EW", "E")}</div>`;
+  }
+
+  // Defenders' leads and carding (from their CC), only the suit or NT part that fits the contract
+  function defenseNotes(table, sid) {
+    if (!table.declarer || st.demo) return "";
+    const pf = st.pairs[sid] || {};
+    const defSeat = next(table.declarer);
+    const code = String(table.players[defSeat] || "").replace(/\d+$/, "").toUpperCase();
+    const nt = /^\dN/.test(table.contract);
+    const txt = (pf[code] || {})[nt ? "nt" : "suit"];
+    if (!txt) return "";
+    const side = defSeat === "N" || defSeat === "S" ? "NS" : "EW";
+    return `<div class="defn"><b>Defenders (${side}) vs ${nt ? "NT" : "suit"}:</b> ${esc(txt)}</div>`;
   }
 
   function move(how) {

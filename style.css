@@ -142,3 +142,5 @@ button.primary:hover { background: var(--accent); }
 .left #howto h2 { margin: 0 0 4px; }
 .jump { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
 .jump select { font: 600 14px var(--font-body); padding: 3px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.defn { margin: 8px auto 2px; max-width: 560px; font-size: 14px; line-height: 1.45; background: var(--surface, #fff); border: 1px solid var(--line, #c9c9d6); border-left: 5px solid var(--navy); padding: 6px 10px; }

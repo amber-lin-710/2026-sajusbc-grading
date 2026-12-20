@@ -129,7 +129,9 @@ function pairFiles(its) {
     const sess = String(x[0]).trim(), pair = String(x[1]).trim().toUpperCase();
     if (!want[sess] || !pair) return;
     const ok = (u) => (/^https:\/\/(drive|docs)\.google\.com\//.test(String(u).trim()) ? String(u).trim() : "");
-    (res[sess] = res[sess] || {})[pair] = { cc: ok(x[2]), ssf: ok(x[3]) };
+    const txt = (v) => String(v == null ? "" : v).trim().slice(0, 800);
+    // Columns: Session | Pair | CC link | SSF link | Defense vs suit | Defense vs NT
+    (res[sess] = res[sess] || {})[pair] = { cc: ok(x[2]), ssf: ok(x[3]), suit: txt(x[4]), nt: txt(x[5]) };
   });
   return res;
 }
