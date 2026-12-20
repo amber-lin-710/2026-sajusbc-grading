@@ -25,7 +25,8 @@
   ];
 
   const app = document.getElementById("app");
-  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, pairs: {}, view: null, demo: false, practice: false };
+  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, pairs: {}, view: null, demo: false, practice: false,
+    showPlayed: (() => { try { return localStorage.getItem("sajusbc-showPlayed") !== "0"; } catch (e) { return true; } })() };
   // Practice: a grader row whose Code is SAMPLE (set in the private sheet) gets the real
   // boards and CC links, but grades stay in the browser and are never sent to the sheet.
   const live = () => !!CFG.scriptUrl && !st.demo && !st.practice;
@@ -35,7 +36,7 @@
   const next = (seat, n = 1) => ORDER[(ORDER.indexOf(seat) + n + 400) % 4];
   const side = (seat) => (seat === "N" || seat === "S" ? "NS" : "EW");
   const key = (s, b, t, seat) => `${s}|${b}|${t}|${seat}`;
-  const suitHtml = (s) => `<span class="su su-${s}">${SYM[s]}</span>`;
+  const suitHtml = (s) => s === "N" ? `<span class="nt">NT</span>` : `<span class="su su-${s}">${SYM[s]}</span>`;
   const cardHtml = (c) => `${suitHtml(c[0])}<span class="rk">${c[1]}</span>`;
   const callHtml = (c) => {
     if (c === "P") return "Pass";
@@ -300,16 +301,17 @@
     if (rest.length) shown = { leader, cards: rest };
     else if (tricks.length) shown = tricks[tricks.length - 1];
     else shown = null;
-    const left = {};
-    ORDER.forEach((s) => { left[s] = {}; SUITS.forEach((x) => (left[s][x] = board.hands[s][x])); });
+    const left = {}, gone = {};
+    ORDER.forEach((s) => { left[s] = {}; gone[s] = {}; SUITS.forEach((x) => { left[s][x] = board.hands[s][x]; gone[s][x] = ""; }); });
     let who = table.declarer ? next(table.declarer) : null;
     played.forEach((c, i) => {
       if (i % 4 === 0 && i) who = tricks[i / 4 - 1].winner;
       const seat = next(who, i % 4);
       left[seat][c[0]] = left[seat][c[0]].replace(c[1], "");
+      gone[seat][c[0]] += c[1];
     });
     const toPlay = n < table.play.length ? (rest.length ? next(leader, rest.length) : leader) : null;
-    return { left, shown, ns, ew, n, toPlay, done: tricks.length };
+    return { left, gone, shown, ns, ew, n, toPlay, done: tricks.length };
   }
 
   function drawViewer() {
@@ -317,12 +319,18 @@
     const { board, table, item, step, max } = v;
     const ps = playState(v);
     const graded = item.seats;
+    // Played cards stay in the hand, greyed, when "Show played cards" is on (as in BBO)
+    const ranksHtml = (seat, s) => {
+      if (!st.showPlayed) return ps.left[seat][s] || "";
+      const g = ps.gone[seat][s];
+      return [...board.hands[seat][s]].map((r) => g.includes(r) ? `<span class="pl">${r}</span>` : r).join("");
+    };
     const hand = (seat) => {
       const vulSide = board.vul === "Both" || board.vul === side(seat);
       const tag = [seat === table.declarer ? "Declarer" : "", table.declarer && seat === next(table.declarer, 2) ? "Dummy" : "", graded.includes(seat) ? "Grading" : ""].filter(Boolean);
       return `<div class="hand h-${seat}${ps.toPlay === seat ? " turn" : ""}">
         <div class="hname"><span class="seat${vulSide ? " vul" : ""}">${seat}</span><span class="pname">${SEAT_NAME[seat]}</span>${tag.map((x) => `<span class="htag">${x}</span>`).join("")}</div>
-        <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span class="rk">${ps.left[seat][s] || ""}</span></div>`).join("")}</div>
+        <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span class="rk">${ranksHtml(seat, s)}</span></div>`).join("")}</div>
       </div>`;
     };
     const trick = ps.shown ? ps.shown.cards.map((c, i) => `<div class="tc tc-${next(ps.shown.leader, i)}">${cardHtml(c)}</div>`).join("") : "";
@@ -355,12 +363,18 @@
         <button type="button" data-go="next" title="Forward one (→)">›</button>
         <button type="button" data-go="nexttrick" title="Next trick">»</button>
         <button type="button" data-go="end" title="End of play">⏭</button>
+        <button type="button" class="tgl${st.showPlayed ? " on" : ""}" id="showpl" aria-pressed="${st.showPlayed}" title="Keep played cards in the hands, greyed">Show played cards</button>
       </div>
       ${ccLinks(table, item.session)}
       ${alerts.length ? `<div class="alerts"><b>Alerts</b>${alerts.map((c) => `<div>${callHtml(c.call)}: ${esc(c.alert)}</div>`).join("")}</div>` : ""}
       ${table.claim != null && step === max ? `<p class="small center-text">Ended by claim: declarer took ${table.claim} tricks.</p>` : ""}
       ${CFG.showBboLink ? `<p class="small"><a href="https://www.bridgebase.com/tools/handviewer.html?lin=${encodeURIComponent(lin(board, table))}" target="_blank" rel="noopener">Open this table in BBO's hand viewer</a></p>` : ""}`;
     document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => move(b.dataset.go)));
+    document.getElementById("showpl").addEventListener("click", () => {
+      st.showPlayed = !st.showPlayed;
+      try { localStorage.setItem("sajusbc-showPlayed", st.showPlayed ? "1" : "0"); } catch (e) {}
+      drawViewer();
+    });
   }
 
   // Convention card / SSF links for each pair, from the private sheet

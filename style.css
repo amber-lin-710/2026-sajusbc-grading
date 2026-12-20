@@ -89,7 +89,9 @@ h2 { font-family: var(--font-display); font-weight: 800; font-size: 18px; margin
 .auction table { border-collapse: collapse; width: 100%; }
 .auction th { background: #fff; font-weight: 600; font-size: 16px; padding: 1px; }
 .auction th.vul { background: #cc0000; color: #fff; }
-.auction td { text-align: center; padding: 1px 2px; font-size: 17px; width: 25%; white-space: nowrap; }
+.auction td { text-align: center; padding: 1px 2px; font-family: var(--font-cards); font-weight: 500; font-size: 17px; width: 25%; white-space: nowrap; }
+.nt { font: inherit; }
+.pl { color: #8a8a8a; }
 .alerted { background: #fff6d8; cursor: help; }
 .center { grid-column: 2; grid-row: 2; position: relative; min-height: 140px; }
 .trick { position: absolute; inset: 0; }
@@ -102,6 +104,8 @@ h2 { font-family: var(--font-display); font-weight: 800; font-size: 18px; margin
 .controls { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 8px 0 4px; }
 .controls button { font-size: 16px; min-width: 38px; padding: 3px 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
 .controls button:hover { border-color: var(--navy); background: var(--head); }
+.controls .tgl { font-size: 13px; min-width: 0; margin-left: 10px; color: var(--muted); }
+.controls .tgl.on { background: #bdbdbd; color: #111; border-color: #8a8a8a; }
 .where { min-width: 140px; text-align: center; font-size: 13px; color: var(--muted); }
 .alerts { margin: 6px auto; max-width: 460px; font-size: 14px; background: #fffbe9; border: 1px solid #f0e2a8; padding: 5px 8px; }
 .dbl { color: #cc0000; font-weight: 700; } .rdbl { color: #1f5fae; font-weight: 700; }
