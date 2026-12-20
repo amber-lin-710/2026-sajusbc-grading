@@ -25,8 +25,10 @@
   ];
 
   const app = document.getElementById("app");
-  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, pairs: {}, view: null, demo: false };
-  const live = () => !!CFG.scriptUrl && !st.demo;
+  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, pairs: {}, view: null, demo: false, practice: false };
+  // Practice: a grader row whose Code is SAMPLE (set in the private sheet) gets the real
+  // boards and CC links, but grades stay in the browser and are never sent to the sheet.
+  const live = () => !!CFG.scriptUrl && !st.demo && !st.practice;
 
   // ---------- helpers ----------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -87,13 +89,14 @@
       if (CFG.scriptUrl && !st.demo) {
         const d = await api("GET", null, { action: "load", k: st.token });
         st.grader = d.grader;
+        st.practice = String(d.grader.code || "").toUpperCase() === (CFG.practiceCode || "SAMPLE");
         st.items = d.items;
         st.pairs = d.pairs || {};
         st.grades = loadLocal();
         (d.grades || []).forEach((g) => {
           const k = key(g.session, g.board, g.table, g.seat);
           const local = st.grades[k];
-          if (!local || !local.dirty) st.grades[k] = { bidding: g.bidding || [], declarer: g.declarer || "", defense: g.defense || [], notes: g.notes || "", sent: true };
+          if (!st.practice && (!local || !local.dirty)) st.grades[k] = { bidding: g.bidding || [], declarer: g.declarer || "", defense: g.defense || [], notes: g.notes || "", sent: true };
         });
       } else if (st.demo) {
         st.grader = CFG.demo.grader;

@@ -19,6 +19,8 @@ window.GRADING_CONFIG = {
 
   // Show a link to BBO's hand viewer. Off: that viewer has a double-dummy (DD) button.
   showBboLink: false,
+  // Grader rows with this Code are practice links: grades stay in the browser
+  practiceCode: "SAMPLE",
 
   // Practice link: works without the Gsheet, and grades stay in the browser. It grades
   // every seat at every table of the test session.
