@@ -273,8 +273,8 @@
       const vulSide = board.vul === "Both" || board.vul === side(seat);
       const tag = [seat === table.declarer ? "Declarer" : "", table.declarer && seat === next(table.declarer, 2) ? "Dummy" : "", graded.includes(seat) ? "Grading" : ""].filter(Boolean);
       return `<div class="hand h-${seat}${ps.toPlay === seat ? " turn" : ""}">
-        <div class="hname${vulSide ? " vul" : ""}"><b>${SEAT_NAME[seat]}</b> ${esc(table.players[seat])}${tag.map((x) => ` <span class="htag">${x}</span>`).join("")}</div>
-        ${SUITS.map((s) => `<div class="hs">${suitHtml(s)} <span>${(ps.left[seat][s] || "").split("").map((r) => (r === "T" ? "10" : r)).join(" ") || "—"}</span></div>`).join("")}
+        <div class="hname"><span class="seat${vulSide ? " vul" : ""}">${seat}</span><span class="pname">${esc(table.players[seat])}</span>${tag.map((x) => `<span class="htag">${x}</span>`).join("")}</div>
+        <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span>${(ps.left[seat][s] || "").split("").map((r) => (r === "T" ? "10" : r)).join("")}</span></div>`).join("")}</div>
       </div>`;
     };
     const trick = ps.shown ? ps.shown.cards.map((c, i) => `<div class="tc tc-${next(ps.shown.leader, i)}">${cardHtml(c)}</div>`).join("") : "";
@@ -287,15 +287,17 @@
     for (let i = 0; i < cells.length; i += 4) rows += `<tr>${cells.slice(i, i + 4).join("")}</tr>`;
     const alerts = calls.filter((c) => c.alert);
     const where = step < A ? `Bid ${step} of ${A}` : (ps.n ? `Trick ${Math.ceil(ps.n / 4)}, card ${((ps.n - 1) % 4) + 1}` : "Opening lead next");
+    const vulOf = (c) => board.vul === "Both" || board.vul === side(c);
     document.getElementById("viewer").innerHTML = `
       <div class="table">
-        ${hand("N")}${hand("W")}
-        <div class="center">
-          <div class="bmeta">Board ${board.board}<br><small>Dealer ${SEAT_NAME[board.dealer]} · Vul ${board.vul}</small></div>
-          <div class="trick">${trick}</div>
-          <div class="tcount">NS ${ps.ns} · EW ${ps.ew}</div>
-        </div>
-        ${hand("E")}${hand("S")}
+        <div class="bbox"><div class="bdealer">Dealer ${SEAT_NAME[board.dealer]}</div><div class="bno">${board.board}</div><div class="bvul">Vul: ${board.vul}</div></div>
+        ${hand("N")}
+        <div class="auction"><table><thead><tr>${cols.map((c) => `<th${vulOf(c) ? ' class="vul"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+        ${hand("W")}
+        <div class="center"><div class="trick">${trick}</div></div>
+        ${hand("E")}
+        ${hand("S")}
+        <div class="score"><b>${contractHtml(table)}</b><div>NS ${ps.ns} · EW ${ps.ew}</div></div>
       </div>
       <div class="controls">
         <button type="button" data-go="start" title="Start of auction">⏮</button>
@@ -306,9 +308,8 @@
         <button type="button" data-go="nexttrick" title="Next trick">»</button>
         <button type="button" data-go="end" title="End of play">⏭</button>
       </div>
-      <div class="auction"><table><thead><tr>${cols.map((c) => `<th${board.vul === "Both" || board.vul === side(c) ? ' class="vul"' : ""}>${SEAT_NAME[c]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
-        ${alerts.length ? `<div class="alerts">${alerts.map((c) => `<div>${callHtml(c.call)}: ${esc(c.alert)}</div>`).join("")}</div>` : ""}</div>
-      <div class="result"><b>${contractHtml(table)}</b>${table.claim != null && step === max ? ` <span class="small">(claim: declarer ${table.claim} tricks)</span>` : ""}</div>
+      ${alerts.length ? `<div class="alerts"><b>Alerts</b>${alerts.map((c) => `<div>${callHtml(c.call)}: ${esc(c.alert)}</div>`).join("")}</div>` : ""}
+      ${table.claim != null && step === max ? `<p class="small center-text">Ended by claim: declarer took ${table.claim} tricks.</p>` : ""}
       ${CFG.showBboLink ? `<p class="small"><a href="https://www.bridgebase.com/tools/handviewer.html?lin=${encodeURIComponent(lin(board, table))}" target="_blank" rel="noopener">Open this table in BBO's hand viewer</a></p>` : ""}`;
     document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => move(b.dataset.go)));
   }

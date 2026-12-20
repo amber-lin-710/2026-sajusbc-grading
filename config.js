@@ -17,8 +17,8 @@ window.GRADING_CONFIG = {
     U26W: "https://docs.google.com/document/d/16-VerWOkb46-zpfWvl9g9s-GigRK0XX26HkJ3v5oTuo/edit",
   },
 
-  // Show a link that opens the same table in BBO's hand viewer.
-  showBboLink: true,
+  // Show a link to BBO's hand viewer. Off: that viewer has a double-dummy (DD) button.
+  showBboLink: false,
 
   // Test mode only: a grader link that works without the Gsheet. It grades
   // every seat at every table of the test session.
