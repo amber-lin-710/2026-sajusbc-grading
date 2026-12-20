@@ -415,7 +415,7 @@
         <div class="row"><label>Bidding</label>${chips("bidding", BID_GRADES, true)}</div>
         ${isDecl ? `<div class="row"><label>Declarer play</label>${chips("declarer", DECL_GRADES, false)}</div>` : ""}
         ${isDef ? `<div class="row"><label>Defense</label>${chips("defense", DEF_GRADES, true)}</div>` : ""}
-        <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="1" placeholder="Optional">${esc(g.notes || "")}</textarea></div>
+        <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="1" placeholder="Optional - type here">${esc(g.notes || "")}</textarea></div>
       </fieldset>`;
     });
     html += `<div class="submit"><button type="submit" class="primary">${live() ? "Submit board" : "Save board"}</button><span id="sstat" class="small"></span></div>`;
