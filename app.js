@@ -199,7 +199,7 @@
     st.items.forEach((it) => { (bySession[it.session] = bySession[it.session] || []).push(it); counts[itemStatus(it)]++; });
     let html = `${flash()}<section class="intro"><h1>Your boards</h1>
       <p><b>${counts.sent}</b> of ${st.items.length} tables complete${counts.ready ? ` · ${counts.ready} filled in but not submitted` : ""}${counts.partial ? ` · ${counts.partial} submitted with grades missing` : ""}.
-      A table is complete once every grade is filled in and submitted. Click a table to see the board and grade it.</p></section>`;
+      Click a table to see the board and grade it.</p></section>`;
     for (const [sid, items] of Object.entries(bySession)) {
       const sess = st.sessions[sid];
       const rub = CFG.rubrics[sess.category];
