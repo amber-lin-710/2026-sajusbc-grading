@@ -446,7 +446,7 @@
         <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="1" placeholder="Optional - type here">${esc(g.notes || "")}</textarea></div>
       </fieldset>`;
     });
-    html += `<div class="submit"><button type="submit" class="primary">${live() ? "Submit board" : "Save board"}</button><span id="sstat" class="small"></span></div>`;
+    html += `<div class="submit"><button type="submit" class="primary">Submit board &amp; move on</button><span id="sstat" class="small"></span></div>`;
     form.innerHTML = html;
     form.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
       const box = c.parentElement, seat = box.dataset.seat, field = box.dataset.field;
@@ -482,7 +482,7 @@
     const s = itemStatus(st.view.item);
     const tb = document.getElementById("tstat");
     if (tb) { tb.textContent = STATUS_TEXT[s]; tb.className = `badge b-${s}`; }
-    el.textContent = { sent: "✓ Complete.", ready: "All grades filled in, not submitted yet.", partial: "Submitted, but some grades are blank.", started: "Saved in this browser as you go.", todo: "" }[s];
+    el.textContent = "You can come back and re-submit if you\u2019d like to change any grades later on.";
   }
 
   async function submit(e) {
