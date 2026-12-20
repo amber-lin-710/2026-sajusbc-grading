@@ -81,6 +81,8 @@
   }
 
   // ---------- start ----------
+  document.getElementById("home")?.addEventListener("click", (e) => { e.preventDefault(); if (st.token) go(null); });
+
   async function start() {
     const p = params();
     st.token = p.k;
@@ -446,7 +448,7 @@
         <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="1" placeholder="Optional - type here">${esc(g.notes || "")}</textarea></div>
       </fieldset>`;
     });
-    html += `<div class="submit"><button type="submit" class="primary">Submit board &amp; move on</button><span id="sstat" class="small"></span></div>`;
+    html += `<div class="submit"><button type="submit" class="primary">Submit board<br>&amp; move on</button><span id="sstat" class="small"></span></div>`;
     form.innerHTML = html;
     form.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
       const box = c.parentElement, seat = box.dataset.seat, field = box.dataset.field;

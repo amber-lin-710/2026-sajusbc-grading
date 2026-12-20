@@ -152,3 +152,5 @@ button.primary:hover { background: var(--accent); }
   background: #1f2330; color: #fff; font: 400 12px/1.35 var(--font-body); letter-spacing: 0;
   padding: 4px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.25); z-index: 50; pointer-events: none;
 }
+header.mast a.home { display: flex; align-items: center; gap: 16px; text-decoration: none; color: inherit; }
+.submit button { line-height: 1.25; }
