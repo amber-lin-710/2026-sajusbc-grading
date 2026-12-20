@@ -154,7 +154,7 @@
     const b = st.sessions[item.session].boards.find((x) => x.board === item.board);
     return { board: b, table: b && b.tables.find((t) => t.table === item.table) };
   }
-  function seatsToGrade(item) { return ["N", "S", "E", "W"].filter((s) => item.seats.includes(s)); }
+  function seatsToGrade(item) { return ["N", "S", "W", "E"].filter((s) => item.seats.includes(s)); }
   function seatDone(item, seat, t) {
     const g = st.grades[key(item.session, item.board, item.table, seat)];
     if (!g) return false;
