@@ -8,15 +8,20 @@
   const SUITS = ["S", "H", "D", "C"];
   const SYM = { S: "♠", H: "♥", D: "♦", C: "♣", N: "NT" };
   const RANKS = "23456789TJQKA";
+  // [value, label, color]. "|" in a label is a line break.
   const BID_GRADES = [
-    ["PT", "Pass throughout"], ["S", "Star"], ["NG", "Normal good"],
-    ["N", "Normal"], ["SE", "Small error"], ["LE", "Large error"],
+    ["PT", "Pass|throughout", "gray"], ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"],
+    ["N", "Normal", "gray"], ["SE", "Small|error", "yellow"], ["LE", "Large|error", "red"],
   ];
   const DEF_GRADES = [
-    ["S", "Star"], ["NG", "Normal good"], ["N", "Normal / unclear"],
-    ["SE", "Small error"], ["LE", "Large error"], ["NTD", "Nothing to do"],
+    ["S", "Star", "green"], ["NG", "Normal|good", "lgreen"], ["N", "Normal /|unclear", "gray"],
+    ["SE", "Small|error", "yellow"], ["LE", "Large|error", "red"], ["NTD", "Nothing|to do", "gray"],
   ];
-  const DECL_GRADES = ["1", "2", "3", "4", "5"];
+  // Declarer play, 1-5 per the rubric (5 best)
+  const DECL_GRADES = [
+    ["1", "Large|error", "red"], ["2", "Small|errors", "yellow"], ["3", "Solid", "gray"],
+    ["4", "Advanced", "lgreen"], ["5", "Very|strong", "green"],
+  ];
 
   const app = document.getElementById("app");
   const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, view: null, demo: false };
@@ -28,7 +33,7 @@
   const side = (seat) => (seat === "N" || seat === "S" ? "NS" : "EW");
   const key = (s, b, t, seat) => `${s}|${b}|${t}|${seat}`;
   const suitHtml = (s) => `<span class="su su-${s}">${SYM[s]}</span>`;
-  const cardHtml = (c) => `${suitHtml(c[0])}${c[1] === "T" ? "10" : c[1]}`;
+  const cardHtml = (c) => `${suitHtml(c[0])}<span class="rk">${c[1]}</span>`;
   const callHtml = (c) => {
     if (c === "P") return "Pass";
     if (c === "X") return '<span class="dbl">X</span>';
@@ -196,8 +201,7 @@
     const item = st.items.find((i) => i.session === sid && i.board === b && i.table === t);
     if (!item) { showList(); return; }
     const { board, table } = tableOf(item);
-    const A = table.auction.length;
-    st.view = { item, board, table, step: A, max: A + table.play.length };
+    st.view = { item, board, table, step: 0, max: table.play.length };
     const idx = st.items.indexOf(item);
     const prev = st.items[idx - 1], nxt = st.items[idx + 1];
     const link = (it, label) => it ? `<a class="nav" href="#${new URLSearchParams({ k: st.token, s: it.session, b: it.board, t: it.table })}">${label}</a>` : `<span class="nav off">${label}</span>`;
@@ -228,8 +232,7 @@
 
   function playState(view) {
     const { board, table, step } = view;
-    const A = table.auction.length;
-    const n = Math.max(0, step - A);
+    const n = step;
     const played = table.play.slice(0, n);
     const strain = table.contract[1];
     let leader = table.declarer ? next(table.declarer) : null;
@@ -268,7 +271,6 @@
   function drawViewer() {
     const v = st.view;
     const { board, table, item, step, max } = v;
-    const A = table.auction.length;
     const ps = playState(v);
     const graded = item.seats;
     const hand = (seat) => {
@@ -276,19 +278,19 @@
       const tag = [seat === table.declarer ? "Declarer" : "", table.declarer && seat === next(table.declarer, 2) ? "Dummy" : "", graded.includes(seat) ? "Grading" : ""].filter(Boolean);
       return `<div class="hand h-${seat}${ps.toPlay === seat ? " turn" : ""}">
         <div class="hname"><span class="seat${vulSide ? " vul" : ""}">${seat}</span><span class="pname">${esc(table.players[seat])}</span>${tag.map((x) => `<span class="htag">${x}</span>`).join("")}</div>
-        <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span>${(ps.left[seat][s] || "").split("").map((r) => (r === "T" ? "10" : r)).join("")}</span></div>`).join("")}</div>
+        <div class="cards">${SUITS.map((s) => `<div class="hs">${suitHtml(s)}<span class="rk">${ps.left[seat][s] || ""}</span></div>`).join("")}</div>
       </div>`;
     };
     const trick = ps.shown ? ps.shown.cards.map((c, i) => `<div class="tc tc-${next(ps.shown.leader, i)}">${cardHtml(c)}</div>`).join("") : "";
     // auction grid, BBO order W N E S
     const cols = ["W", "N", "E", "S"];
-    const calls = table.auction.slice(0, Math.min(step, A));
+    const calls = table.auction;
     const pad = cols.indexOf(board.dealer);
     const cells = Array(pad).fill('<td></td>').concat(calls.map((c) => `<td${c.alert ? ` class="alerted" title="${esc(c.alert)}"` : ""}>${callHtml(c.call)}${c.alert ? "*" : ""}</td>`));
     let rows = "";
     for (let i = 0; i < cells.length; i += 4) rows += `<tr>${cells.slice(i, i + 4).join("")}</tr>`;
     const alerts = calls.filter((c) => c.alert);
-    const where = step < A ? `Bid ${step} of ${A}` : (ps.n ? `Trick ${Math.ceil(ps.n / 4)}, card ${((ps.n - 1) % 4) + 1}` : "Opening lead next");
+    const where = ps.n ? `Trick ${Math.ceil(ps.n / 4)}, card ${((ps.n - 1) % 4) + 1}` : "Opening lead next";
     const vulOf = (c) => board.vul === "Both" || board.vul === side(c);
     document.getElementById("viewer").innerHTML = `
       <div class="table">
@@ -302,7 +304,7 @@
         <div class="score"><b>${contractHtml(table)}</b><div>NS ${ps.ns} · EW ${ps.ew}</div></div>
       </div>
       <div class="controls">
-        <button type="button" data-go="start" title="Start of auction">⏮</button>
+        <button type="button" data-go="start" title="Before the opening lead">⏮</button>
         <button type="button" data-go="prevtrick" title="Previous trick">«</button>
         <button type="button" data-go="prev" title="Back one (←)">‹</button>
         <span class="where">${where}</span>
@@ -319,14 +321,13 @@
   function move(how) {
     const v = st.view;
     if (!v) return;
-    const A = v.table.auction.length;
-    const n = Math.max(0, v.step - A);
+    const n = v.step;
     if (how === "next") v.step = Math.min(v.max, v.step + 1);
     else if (how === "prev") v.step = Math.max(0, v.step - 1);
     else if (how === "start") v.step = 0;
     else if (how === "end") v.step = v.max;
-    else if (how === "nexttrick") v.step = v.step < A ? A : Math.min(v.max, A + (Math.floor(n / 4) + 1) * 4);
-    else if (how === "prevtrick") v.step = n === 0 ? 0 : A + Math.max(0, Math.ceil(n / 4) - 1) * 4;
+    else if (how === "nexttrick") v.step = Math.min(v.max, (Math.floor(n / 4) + 1) * 4);
+    else if (how === "prevtrick") v.step = Math.max(0, (Math.ceil(n / 4) - 1) * 4);
     drawViewer();
   }
   function onKey(e) {
@@ -340,21 +341,21 @@
     const { item, table } = st.view;
     const form = document.getElementById("gform");
     const seats = seatsToGrade(item);
-    let html = `<h2>Grades</h2><p class="small">Pick every rating that applies. Opening leads are not graded.</p>`;
+    let html = `<h2>Grades <span class="small">Pick every rating that applies. Opening leads are not graded.</span></h2>`;
     seats.forEach((seat) => {
       const g = st.grades[key(item.session, item.board, item.table, seat)] || {};
       const isDecl = table.declarer === seat;
       const isDummy = table.declarer && seat === next(table.declarer, 2);
       const isDef = table.declarer && side(seat) !== side(table.declarer);
-      const chips = (field, opts, multi) => `<div class="chips" data-field="${field}" data-seat="${seat}" data-multi="${multi ? 1 : 0}">${opts.map(([v, label]) => {
+      const chips = (field, opts, multi) => `<div class="chips" data-field="${field}" data-seat="${seat}" data-multi="${multi ? 1 : 0}">${opts.map(([v, label, color]) => {
         const on = multi ? (g[field] || []).includes(v) : g[field] === v;
-        return `<button type="button" class="chip${on ? " on" : ""}" data-v="${v}" title="${esc(label)}">${v}${label && multi ? `<small>${esc(label)}</small>` : ""}</button>`;
+        return `<button type="button" class="chip c-${color}${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${esc(label.replace("|", " "))}">${v}<small>${label.split("|").map(esc).join("<br>")}</small></button>`;
       }).join("")}</div>`;
       html += `<fieldset class="seat"><legend>${SEAT_NAME[seat]} · ${esc(table.players[seat])}${isDecl ? " · declarer" : isDummy ? " · dummy" : isDef ? " · defender" : ""}</legend>
         <div class="row"><label>Bidding</label>${chips("bidding", BID_GRADES, true)}</div>
-        ${isDecl ? `<div class="row"><label>Declarer play</label>${chips("declarer", DECL_GRADES.map((x) => [x, ""]), false)}</div>` : ""}
+        ${isDecl ? `<div class="row"><label>Declarer play</label>${chips("declarer", DECL_GRADES, false)}</div>` : ""}
         ${isDef ? `<div class="row"><label>Defense</label>${chips("defense", DEF_GRADES, true)}</div>` : ""}
-        <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="2" placeholder="Optional">${esc(g.notes || "")}</textarea></div>
+        <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="1" placeholder="Optional">${esc(g.notes || "")}</textarea></div>
       </fieldset>`;
     });
     html += `<div class="submit"><button type="submit" class="primary">${live() ? "Submit board" : "Save board"}</button><span id="sstat" class="small"></span></div>`;
@@ -368,13 +369,17 @@
         const i = arr.indexOf(c.dataset.v);
         i >= 0 ? arr.splice(i, 1) : arr.push(c.dataset.v);
         c.classList.toggle("on", i < 0);
+        c.setAttribute("aria-pressed", String(i < 0));
       } else {
         g[field] = g[field] === c.dataset.v ? "" : c.dataset.v;
-        box.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x.dataset.v === g[field]));
+        box.querySelectorAll(".chip").forEach((x) => { x.classList.toggle("on", x.dataset.v === g[field]); x.setAttribute("aria-pressed", String(x.dataset.v === g[field])); });
       }
       g.dirty = true; g.sent = false; saveLocal(); status();
     }));
+    const fit = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+    form.querySelectorAll("textarea").forEach((ta) => { if (ta.value) fit(ta); });
     form.querySelectorAll("textarea").forEach((ta) => ta.addEventListener("input", () => {
+      fit(ta);
       const k = key(item.session, item.board, item.table, ta.dataset.seat);
       const g = (st.grades[k] = st.grades[k] || { bidding: [], declarer: "", defense: [], notes: "" });
       g.notes = ta.value; g.dirty = true; g.sent = false; saveLocal(); status();
