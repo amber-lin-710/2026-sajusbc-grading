@@ -19,7 +19,8 @@
   const DECL_GRADES = ["1", "2", "3", "4", "5"];
 
   const app = document.getElementById("app");
-  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, view: null };
+  const st = { token: "", grader: null, items: [], sessions: {}, grades: {}, view: null, demo: false };
+  const live = () => !!CFG.scriptUrl && !st.demo;
 
   // ---------- helpers ----------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -76,7 +77,8 @@
     st.token = p.k;
     if (!st.token) return fail("This page needs your personal grading link. Please use the link you were sent.");
     try {
-      if (CFG.scriptUrl) {
+      st.demo = !!(CFG.demo && st.token === CFG.demo.token);
+      if (CFG.scriptUrl && !st.demo) {
         const d = await api("GET", null, { action: "load", k: st.token });
         st.grader = d.grader;
         st.items = d.items;
@@ -86,7 +88,7 @@
           const local = st.grades[k];
           if (!local || !local.dirty) st.grades[k] = { bidding: g.bidding || [], declarer: g.declarer || "", defense: g.defense || [], notes: g.notes || "", sent: true };
         });
-      } else if (CFG.demo && st.token === CFG.demo.token) {
+      } else if (st.demo) {
         st.grader = CFG.demo.grader;
         st.grades = loadLocal();
         const sess = await session(CFG.demo.session);
@@ -99,7 +101,7 @@
     } catch (e) {
       return fail(`Couldn't load your boards: ${esc(e.message)}`);
     }
-    document.getElementById("who").innerHTML = `${esc(st.grader.name || st.grader.code)}${CFG.scriptUrl ? "" : ' <span class="tag">test mode: grades stay in this browser</span>'}`;
+    document.getElementById("who").innerHTML = `${esc(st.grader.name || st.grader.code)}${live() ? "" : ' <span class="tag">practice link: grades stay in this browser</span>'}`;
     window.addEventListener("hashchange", route);
     document.addEventListener("keydown", onKey);
     route();
@@ -355,7 +357,7 @@
         <div class="row"><label for="n-${seat}">Notes</label><textarea id="n-${seat}" data-seat="${seat}" rows="2" placeholder="Optional">${esc(g.notes || "")}</textarea></div>
       </fieldset>`;
     });
-    html += `<div class="submit"><button type="submit" class="primary">${CFG.scriptUrl ? "Submit board" : "Save board"}</button><span id="sstat" class="small"></span></div>`;
+    html += `<div class="submit"><button type="submit" class="primary">${live() ? "Submit board" : "Save board"}</button><span id="sstat" class="small"></span></div>`;
     form.innerHTML = html;
     form.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
       const box = c.parentElement, seat = box.dataset.seat, field = box.dataset.field;
@@ -386,7 +388,7 @@
     if (!el) return;
     if (msg) { el.textContent = msg; return; }
     const s = itemStatus(st.view.item);
-    el.textContent = { sent: CFG.scriptUrl ? "Submitted." : "Saved in this browser.", ready: "All grades filled in, not submitted yet.", started: "Saved in this browser as you go.", todo: "" }[s];
+    el.textContent = { sent: live() ? "Submitted." : "Saved in this browser.", ready: "All grades filled in, not submitted yet.", started: "Saved in this browser as you go.", todo: "" }[s];
   }
 
   async function submit(e) {
@@ -401,7 +403,7 @@
       grades[s] = { bidding: g.bidding || [], declarer: g.declarer || "", defense: g.defense || [], notes: g.notes || "" };
     });
     try {
-      if (CFG.scriptUrl) {
+      if (live()) {
         status("Submitting…");
         await api("POST", { action: "grade", k: st.token, session: item.session, board: item.board, table: item.table, grades });
       }

@@ -3,7 +3,7 @@ window.GRADING_CONFIG = {
   // Web app address of the Apps Script attached to the private grading Gsheet
   // (Extensions > Apps Script > Deploy > Web app). Leave empty for test mode:
   // grades are then kept only in this browser.
-  scriptUrl: "",
+  scriptUrl: "https://script.google.com/macros/s/AKfycbx77xHu5H8PEjCPDURJHiNMr9YebiK-pbyeQ2EkrDLKMuK2tQl-ScxkDoFLoAogRMxt/exec",
 
   // Sessions the site can show. Each file comes from tools/lin2json.py and
   // uses code names only.
@@ -20,7 +20,7 @@ window.GRADING_CONFIG = {
   // Show a link to BBO's hand viewer. Off: that viewer has a double-dummy (DD) button.
   showBboLink: false,
 
-  // Test mode only: a grader link that works without the Gsheet. It grades
+  // Practice link: works without the Gsheet, and grades stay in the browser. It grades
   // every seat at every table of the test session.
   demo: {
     token: "demo-7fq2x9mw",
